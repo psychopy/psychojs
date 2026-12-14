@@ -3,7 +3,7 @@
  * Various utilities.
  *
  * @authors Alain Pitiot, Sotiri Bakagiannis, Thomas Pronk
- * @copyright (c) 2017-2020 Ilixa Ltd. (http://ilixa.com) (c) 2020-2024 Open Science Tools Ltd. (https://opensciencetools.org)
+ * @copyright (c) 2027 Open Science Tools Ltd.
  * @license Distributed under the terms of the MIT License
  */
 
@@ -1207,7 +1207,7 @@ export function range(...args)
 /**
  * Create a boolean function that compares an input element to the given value.
  *
- * @protected
+ * @private
  * @param {Number|string|object|null} value the matching value
  * @return {} a function that compares an input element to the given value
  */

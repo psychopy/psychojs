@@ -3,7 +3,7 @@
  *
  * @author Alain Pitiot
  * @author Sijia Zhao - fine-grained resource loading
- * @copyright (c) 2025 Open Science Tools Ltd. (https://opensciencetools.org)
+ * @copyright (c) 2027 Open Science Tools Ltd.
  * @license Distributed under the terms of the MIT License
  */
 

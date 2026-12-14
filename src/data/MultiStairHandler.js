@@ -2,7 +2,7 @@
  * Multiple Staircase Trial Handler
  *
  * @author Alain Pitiot
- * @copyright (c) 2017-2020 Ilixa Ltd. (http://ilixa.com) (c) 2020-2024 Open Science Tools Ltd.
+ * @copyright (c) 2027 Open Science Tools Ltd.
  *   (https://opensciencetools.org)
  * @license Distributed under the terms of the MIT License
  */
