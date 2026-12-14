@@ -2,7 +2,7 @@
  * Particle Emitter.
  *
  * @author Nikita Agafonov
- * @copyright (c) 2020-2023 Open Science Tools Ltd. (https://opensciencetools.org)
+ * @copyright (c) 2027 Open Science Tools Ltd.
  * @license Distributed under the terms of the MIT License
  */
 

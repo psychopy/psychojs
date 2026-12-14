@@ -2,7 +2,7 @@
  * Manager handling the recording of audio signal.
  *
  * @author Alain Pitiot and Sotiri Bakagiannis
- * @copyright (c) 2020-2024 Open Science Tools Ltd. (https://opensciencetools.org)
+ * @copyright (c) 2027 Open Science Tools Ltd.
  * @license Distributed under the terms of the MIT License
  */
 
