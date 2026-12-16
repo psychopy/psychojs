@@ -7,7 +7,7 @@
  */
 
 import * as PIXI from "pixi.js-legacy";
-import { VisualStim } from "./VisualStim.js";
+import {VisualStim} from "./VisualStim.js";
 import * as util from "../util/Util.js";
 import {Clock} from "../util/Clock.js";
 import {ExperimentHandler} from "../data/ExperimentHandler.js";
@@ -34,41 +34,41 @@ export class Survey extends VisualStim
 	static SURVEY_EXPERIMENT_PARAMETERS = ["surveyId", "showStartDialog", "showEndDialog", "completionUrl", "cancellationUrl", "quitOnEsc"];
 
 	static NODE_TYPE =
-	{
-		QUESTION_BLOCK: "QUESTION_BLOCK",
-		CONDITIONAL: "IF_THEN_ELSE_GROUP",
-		EMBEDDED_DATA: "VARIABLES",
-		RANDOMIZER: "RANDOM_GROUP",
-		SEQUENTIAL: "SEQUENTIAL_GROUP",
-		ENDSURVEY: "END"
-	};
+		{
+			QUESTION_BLOCK: "QUESTION_BLOCK",
+			CONDITIONAL: "IF_THEN_ELSE_GROUP",
+			EMBEDDED_DATA: "VARIABLES",
+			RANDOMIZER: "RANDOM_GROUP",
+			SEQUENTIAL: "SEQUENTIAL_GROUP",
+			END_SURVEY: "END"
+		};
 
 	static CAPTIONS =
-	{
-		NEXT: "Next"
-	};
+		{
+			NEXT: "Next"
+		};
 
 	static SURVEY_EVENT =
-	{
-		// move onto the next node, in the survey flow:
-		NEXT_NODE: 0,
+		{
+			// move onto the next node, in the survey flow:
+			NEXT_NODE: 0,
 
-		// move onto the previous node, in the survey flow:
-		PREV_NODE: 1,
+			// move onto the previous node, in the survey flow:
+			PREV_NODE: 1,
 
-		// skip to the end of the block:
-		SKIP_TO_END_OF_BLOCK: 3,
+			// skip to the end of the block:
+			SKIP_TO_END_OF_BLOCK: 3,
 
-		// skip to the end of the survey flow:
-		SKIP_TO_END_OF_SURVEY: 4
-	};
+			// skip to the end of the survey flow:
+			SKIP_TO_END_OF_SURVEY: 4
+		};
 
 	// TODO we should get rid of NODE_EXIT_CODES entirely, and use only SURVEY_EVENT instead
 	static NODE_EXIT_CODES =
-	{
-		NORMAL: 0,
-		BREAK_FLOW: 1
-	};
+		{
+			NORMAL: 0,
+			BREAK_FLOW: 1
+		};
 
 	/**
 	 * @memberOf module:visual
@@ -86,9 +86,9 @@ export class Survey extends VisualStim
 	 * 	on every frame flip
 	 * @param {boolean} [options.autoLog= false] - whether to log
 	 */
-	constructor({ name, win, model, surveyId, saveOnPageChange, pos, units, ori, size, depth, autoDraw, autoLog } = {})
+	constructor({name, win, model, surveyId, saveOnPageChange, pos, units, ori, size, depth, autoDraw, autoLog} = {})
 	{
-		super({ name, win, units, ori, depth, pos, size, autoDraw, autoLog });
+		super({name, win, units, ori, depth, pos, size, autoDraw, autoLog});
 
 		// Storing all existing signaturePad questions to properly handle their resize.
 		// Unfortunately signaturepad question type can't handle resizing properly by itself.
@@ -126,7 +126,9 @@ export class Survey extends VisualStim
 		this._blockPromiseReject = undefined;
 
 		// callback triggered when the user is done with the survey: nothing to do by default
-		this._onFinishedCallback = () => {};
+		this._onFinishedCallback = () =>
+		{
+		};
 
 		// init SurveyJS:
 		this._initSurveyJS();
@@ -165,7 +167,7 @@ export class Survey extends VisualStim
 		}
 	}
 
-	get isCompleted ()
+	get isCompleted()
 	{
 		return this.isFinished && this._isCompletedAll;
 	}
@@ -190,9 +192,8 @@ export class Survey extends VisualStim
 			if (typeof model === "undefined")
 			{
 				this.psychoJS.logger.warn(`setting the model of Survey: ${this._name} with argument: undefined.`);
-				this.psychoJS.logger.debug(`set the model of Survey: ${this._name} as: undefined`);
-			}
-			else
+				// this.psychoJS.logger.debug(`set the model of Survey: ${this._name} as: undefined`);
+			} else
 			{
 				// model is a string: it should be the name of a resource, which we load
 				if (typeof model === "string")
@@ -204,9 +205,8 @@ export class Survey extends VisualStim
 					// make sure that [Previous] buttons appear by default:
 					if (!('surveySettings' in model))
 					{
-						model['surveySettings'] = { showPrevButton: true };
-					}
-					else
+						model['surveySettings'] = {showPrevButton: true};
+					} else
 					{
 						model['surveySettings']['showPrevButton'] = true;
 					}
@@ -217,6 +217,8 @@ export class Survey extends VisualStim
 				{
 					throw "model is neither the name of a resource nor an object";
 				}
+
+				console.log(model);
 
 				// if model is a straight-forward SurveyJS model, instead of a Pavlovia Survey super-flow model,
 				// convert it:
@@ -240,7 +242,7 @@ export class Survey extends VisualStim
 							}]
 						},
 
-						surveySettings: { showPrevButton: true },
+						surveySettings: {showPrevButton: true},
 
 						// surveyRunLogic: {},
 						inQuestionRandomization: {},
@@ -260,16 +262,15 @@ export class Survey extends VisualStim
 
 				this._surveyModel = model;
 
-				// augment the question names with block names:
-				// this._augmentQuestionNames();
+				// augment the question names with block names, and mark the first and last blocks:
+				this._processQuestionBlocks();
 
 				this._setAttribute("model", model, log);
 				this._onChange(true, true)();
 			}
-		}
-		catch (error)
+		} catch (error)
 		{
-			throw { ...response, error };
+			throw {...response, error};
 		}
 	}
 
@@ -382,17 +383,15 @@ export class Survey extends VisualStim
 	}
 
 	/**
-	 * Upload the survey response to the pavlovia.org server.
-	 *
-	 * @returns {Promise<ServerManager.UploadDataPromise>} a promise resolved when the survey response
-	 * 	has been saved
+	 * Get the fully processed response, augmented with experimentInfo,
+	 * including timing information, and sorted.
 	 */
-	save()
+	getProcessedResponse()
 	{
-		this._psychoJS.logger.info("[PsychoJS] Save survey response.");
-
-		// get the survey response and complement it with experimentInfo fields:
+		// get the survey response:
 		const response = this.getResponse();
+
+		// complement it with experimentInfo fields:
 		for (const field in this.psychoJS.experiment.extraInfo)
 		{
 			if (Survey.SURVEY_EXPERIMENT_PARAMETERS.indexOf(field) === -1)
@@ -408,13 +407,28 @@ export class Survey extends VisualStim
 		}
 
 		// sort the questions and question response times alphabetically:
-		const sortedResponses = Object.keys(response).sort().reduce( (sorted, key) =>
+		const sortedResponses = Object.keys(response).sort().reduce((sorted, key) =>
 			{
 				sorted[key] = response[key];
 				return sorted;
 			},
 			{}
 		);
+
+		return sortedResponses;
+	}
+
+	/**
+	 * Upload the survey response to the pavlovia.org server.
+	 *
+	 * @returns {Promise<ServerManager.UploadDataPromise>} a promise resolved when the survey response
+	 * 	has been saved
+	 */
+	save()
+	{
+		this._psychoJS.logger.info("[PsychoJS] Save survey response.");
+
+		const sortedResponses = this.getProcessedResponse();
 
 		// if the response cannot be uploaded, e.g. the experiment is running locally, or
 		// if it is piloting mode, then we offer the response as a file for download:
@@ -423,7 +437,7 @@ export class Survey extends VisualStim
 			this._psychoJS._serverMsg.has("__pilotToken"))
 		{
 			const filename = `survey_${this._surveyId}.json`;
-			const blob = new Blob([JSON.stringify(sortedResponses)], { type: "application/json" });
+			const blob = new Blob([JSON.stringify(sortedResponses)], {type: "application/json"});
 
 			const anchor = document.createElement("a");
 			anchor.href = window.URL.createObjectURL(blob);
@@ -444,8 +458,7 @@ export class Survey extends VisualStim
 			return this._psychoJS.serverManager.uploadSurveyResponse(
 				this._surveyId, sortedResponses, this.isCompleted
 			);
-		}
-		else
+		} else
 		{
 			return this._psychoJS.serverManager.uploadSurveyResponse(
 				this._surveyId, sortedResponses, this.isCompleted, this._surveyModel
@@ -547,7 +560,7 @@ export class Survey extends VisualStim
 	 * @protected
 	 * @return {void}
 	 */
-	_registerCustomExpressionFunctions (Survey, customFuncs = [])
+	_registerCustomExpressionFunctions(Survey, customFuncs = [])
 	{
 		for (let i = 0; i < customFuncs.length; i++)
 		{
@@ -614,83 +627,106 @@ export class Survey extends VisualStim
 		this._questionAnswerTimestamps[questionData.name].timestamp = this._questionAnswerTimestampClock.getTime();
 	}
 
-	_composeModelWithRandomizedQuestions (surveyModel, inBlockRandomizationSettings)
+	/**
+	 * Randomise the order of a SurveyJS (block)'s questions.
+	 *
+	 * @note Just like Qualtrics, when a block is randomised, we ignore its user-defined
+	 * pages and, instead, present questionsPerPage questions in each page
+	 *
+	 * @param surveyIdx	the index of the survey in the survey model's surveys list
+	 * @protected
+	 */
+	_randomizeSurveyQuestions(surveyIdx)
 	{
-		let t = performance.now();
-		// Qualtrics's in-block randomization ignores presense of page breaks within the block.
-		// Hence creating a fresh survey data object with shuffled question order.
+		// get the survey and the survey's randomisation information:
+		const survey = this._surveyModel.surveys[surveyIdx];
+		const withinBlockRandomisation = this._surveyModel.questionsOrderRandomization[surveyIdx];
+		this._psychoJS.logger.debug("randomising the questions of survey:", JSON.stringify(survey), "with in-block randomisation:", JSON.stringify(withinBlockRandomisation));
+
+		// note: since we are ignoring pages, similarly to Qualtrics ignoring page breaks,
+		// we first collect all the survey's questions across all its pages:
 		let questions = [];
 		let questionsMap = {};
-		let newSurveyModel =
+		for (let p = 0; p < survey.pages.length; ++p)
 		{
-			pages:[{ elements: new Array(inBlockRandomizationSettings.questionsPerPage) }]
-		};
-		for (let i = 0; i < surveyModel.pages.length; i++)
-		{
-			for (let j = 0; j < surveyModel.pages[i].elements.length; j++)
+			const page = survey.pages[p];
+			for (let e = 0; e < page.elements.length; ++e)
 			{
-				questions.push(surveyModel.pages[i].elements[j]);
+				questions.push(page.elements[e]);
 				const k = questions.length - 1;
 				questionsMap[questions[k].name] = questions[k];
 			}
 		}
 
-		if (inBlockRandomizationSettings.layout.length > 0)
+		// init the randomised survey, with a first page
+		// note: in the end, it will offer length(questions) / withinBlockRandomisation.questionsPerPage pages and each page will have withinBlockRandomisation.questionsPerPage elements
+		let randomisedSurvey = {
+			pages: []
+		};
+		let currentPage = {elements: []};
+
+		if (withinBlockRandomisation.layout.length > 0)
 		{
-			let j = 0;
-			let k = 0;
-			let curPage = 0;
-			let curElement = 0;
+			let set0Idx = 0;
+			let set1Idx = 0;
 
-			const shuffledSet0 = util.shuffle(Array.from(inBlockRandomizationSettings.set0));
-			const shuffledSet1 = util.shuffle(Array.from(inBlockRandomizationSettings.set1));
-			// const shuffledSet0 = this._FisherYatesShuffle(inBlockRandomizationSettings.set0);
-			// const shuffledSet1 = this._FisherYatesShuffle(inBlockRandomizationSettings.set1);
-			for (let i = 0; i < inBlockRandomizationSettings.layout.length; i++)
+			const shuffledSet0 = util.shuffle(Array.from(withinBlockRandomisation.set0));
+			const shuffledSet1 = util.shuffle(Array.from(withinBlockRandomisation.set1));
+			for (let i = 0; i < withinBlockRandomisation.layout.length; i++)
 			{
-				// Create new page if questionsPerPage reached.
-				if (curElement === inBlockRandomizationSettings.questionsPerPage)
+				// add a new page if we have reach questionsPerPage elements on the current one:
+				if (currentPage.elements.length === withinBlockRandomisation.questionsPerPage)
 				{
-					newSurveyModel.pages.push({ elements: new Array(inBlockRandomizationSettings.questionsPerPage) });
-					curPage++;
-					curElement = 0;
+					randomisedSurvey.pages.push(currentPage);
+					currentPage = {elements: []};
 				}
 
-				if (inBlockRandomizationSettings.layout[i] === "set0")
+				if (withinBlockRandomisation.layout[i] === "set0")
 				{
-					newSurveyModel.pages[curPage].elements[curElement] = questionsMap[shuffledSet0[j]];
-					j++;
-				}
-				else if (inBlockRandomizationSettings.layout[i] === "set1")
+					currentPage.elements.push(questionsMap[shuffledSet0[set0Idx]]);
+					set0Idx++;
+				} else if (withinBlockRandomisation.layout[i] === "set1")
 				{
-					newSurveyModel.pages[curPage].elements[curElement] = questionsMap[shuffledSet1[k]];
-					k++;
-				}
-				else
+					currentPage.elements.push(questionsMap[shuffledSet1[set1Idx]]);
+					set1Idx++;
+				} else
 				{
-					newSurveyModel.pages[curPage].elements[curElement] = questionsMap[inBlockRandomizationSettings.layout[i]];
+					currentPage.elements.push(questionsMap[withinBlockRandomisation.layout[i]]);
 				}
-				curElement++;
 			}
-		}
-		else if (inBlockRandomizationSettings.showOnly > 0)
+			randomisedSurvey.pages.push(currentPage);
+		} else if (withinBlockRandomisation.showOnly > 0)
 		{
 			// TODO: Check if there can be questionsPerPage applicable in this case.
 			const shuffledQuestions = util.shuffle(Array.from(questions));
-			// shuffledQuestions = this._FisherYatesShuffle(questions);
-			newSurveyModel.pages[0].elements = shuffledQuestions.splice(0, inBlockRandomizationSettings.showOnly);
+			randomisedSurvey.pages[0].elements = shuffledQuestions.splice(0, withinBlockRandomisation.showOnly);
+		} else
+
+			// randomise all questions:
+		{
+			// shuffle all the questions in place:
+			util.shuffle(questions);
+
+			// distribute them across pages of size withinBlockRandomisation.questionsPerPage:
+			for (let q = 0; q < questions.length; ++q)
+			{
+				// add a new page if we have reach questionsPerPage elements on the current one:
+				if (currentPage.elements.length === withinBlockRandomisation.questionsPerPage)
+				{
+					randomisedSurvey.pages.push(currentPage);
+					currentPage = {elements: []};
+				}
+
+				currentPage.elements.push(questions[q]);
+			}
+			randomisedSurvey.pages.push(currentPage);
 		}
-		else {
-			// TODO: Check if there can be questionsPerPage applicable in this case.
-			newSurveyModel.pages[0].elements = util.shuffle(Array.from(questions));
-			// newSurveyModel.pages[0].elements = this._FisherYatesShuffle(questions);
-		}
-		console.log("model recomposition took", performance.now() - t);
-		console.log("recomposed model:", newSurveyModel);
-		return newSurveyModel;
+
+		this._psychoJS.logger.debug("randomised questions:", JSON.stringify(randomisedSurvey));
+		return randomisedSurvey;
 	}
 
-	_applyInQuestionRandomization (questionData, inQuestionRandomizationSettings, surveyData)
+	_applyInQuestionRandomization(questionData, inQuestionRandomizationSettings)
 	{
 		let choicesFieldName;
 		let valueFieldName;
@@ -698,18 +734,15 @@ export class Survey extends VisualStim
 		{
 			choicesFieldName = "rows";
 			valueFieldName = "value";
-		}
-		else if (questionData.choices !== undefined)
+		} else if (questionData.choices !== undefined)
 		{
 			choicesFieldName = "choices";
 			valueFieldName = "value";
-		}
-		else if (questionData.items !== undefined)
+		} else if (questionData.items !== undefined)
 		{
 			choicesFieldName = "items";
 			valueFieldName = "name";
-		}
-		else
+		} else
 		{
 			console.log("[Survey runner]: Unknown choicesFieldName for", questionData);
 		}
@@ -719,17 +752,14 @@ export class Survey extends VisualStim
 			questionData[choicesFieldName] = util.shuffle(Array.from(questionData[choicesFieldName]));
 			// questionData[choicesFieldName] = this._FisherYatesShuffle(questionData[choicesFieldName]);
 			// Handle dynamic choices.
-		}
-		else if (inQuestionRandomizationSettings.showOnly > 0)
+		} else if (inQuestionRandomizationSettings.showOnly > 0)
 		{
 			questionData[choicesFieldName] = util.shuffle(Array.from(questionData[choicesFieldName]).splice(0, inQuestionRandomizationSettings.showOnly));
 			// questionData[choicesFieldName] = this._FisherYatesShuffle(questionData[choicesFieldName]).splice(0, inQuestionRandomizationSettings.showOnly);
-		}
-		else if (inQuestionRandomizationSettings.reverse)
+		} else if (inQuestionRandomizationSettings.reverse)
 		{
 			questionData[choicesFieldName] = Math.round(Math.random()) === 1 ? questionData[choicesFieldName].reverse() : questionData[choicesFieldName];
-		}
-		else if (inQuestionRandomizationSettings.layout.length > 0)
+		} else if (inQuestionRandomizationSettings.layout.length > 0)
 		{
 			const initialChoices = questionData[choicesFieldName];
 			let choicesMap = {};
@@ -751,20 +781,17 @@ export class Survey extends VisualStim
 			{
 				if (inQuestionRandomizationSettings.layout[i] === "set0")
 				{
-					questionData[choicesFieldName][i] = choicesMap[shuffledSet0[ setIndices[0] ]];
+					questionData[choicesFieldName][i] = choicesMap[shuffledSet0[setIndices[0]]];
 					setIndices[0]++;
-				}
-				else if (inQuestionRandomizationSettings.layout[i] === "set1")
+				} else if (inQuestionRandomizationSettings.layout[i] === "set1")
 				{
-					questionData[choicesFieldName][i] = choicesMap[shuffledSet1[ setIndices[1] ]];
+					questionData[choicesFieldName][i] = choicesMap[shuffledSet1[setIndices[1]]];
 					setIndices[1]++;
-				}
-				else if (inQuestionRandomizationSettings.layout[i] === "reverseOrder")
+				} else if (inQuestionRandomizationSettings.layout[i] === "reverseOrder")
 				{
-					questionData[choicesFieldName][i] = choicesMap[reversedSet[ setIndices[2] ]];
+					questionData[choicesFieldName][i] = choicesMap[reversedSet[setIndices[2]]];
 					setIndices[2]++;
-				}
-				else
+				} else
 				{
 					questionData[choicesFieldName][i] = choicesMap[inQuestionRandomizationSettings.layout[i]];
 				}
@@ -774,15 +801,15 @@ export class Survey extends VisualStim
 			{
 				// Compose unused choices set.
 				// TODO: This is potentially how data loss can be avoided and thus no need to deepcopy model.
-				if (surveyData.unusedChoices === undefined)
+				if (this._surveyModel.unusedChoices === undefined)
 				{
-					surveyData.unusedChoices = {};
+					this._surveyModel.unusedChoices = {};
 				}
-				surveyData.unusedChoices[questionData.name] = {
+				this._surveyModel.unusedChoices[questionData.name] = {
 					// All other sets are always used entirely.
 					set1: shuffledSet1.splice(setIndices[1], shuffledSet1.length)
 				};
-				console.log("unused choices", questionData.name, surveyData.unusedChoices[questionData.name]);
+				console.log("unused choices", questionData.name, this._surveyModel.unusedChoices[questionData.name]);
 			}
 		}
 
@@ -790,44 +817,39 @@ export class Survey extends VisualStim
 	}
 
 	/**
-	 * Go over required surveyModelData and apply randomization settings.
+	 * Process the given survey (block), e.g. randomise the questions or the question options.
+	 *
 	 * @protected
-	 * @todo remove surveyData from the signature and use this._surveyModel instead!
 	 */
-	_processSurveyJSModel(surveyData, surveyIdx)
+	_processSurveyJSModel(surveyIdx)
 	{
 		let newSurveyModel = undefined;
 
 		// Qualtrics's in-block randomization ignores the presence of page breaks within the block.
-		// Hence creating a fresh survey data object with shuffled question order.
-		if (typeof surveyData.questionsOrderRandomization[surveyIdx] !== "undefined")
+		if (this._surveyModel.questionsOrderRandomization[surveyIdx] !== null)
 		{
-			newSurveyModel = this._composeModelWithRandomizedQuestions(
-				surveyData.surveys[surveyIdx],
-				surveyData.questionsOrderRandomization[surveyIdx]
-			);
+			newSurveyModel = this._randomizeSurveyQuestions(surveyIdx);
 		}
 
 		// note: we need to check whether the survey model has a "pages" field since empty surveys do not:
-		if ("pages" in surveyData.surveys[surveyIdx])
+		if ("pages" in this._surveyModel.surveys[surveyIdx])
 		{
 			// checking whether in-question randomization needs to be applied:
-			for (let i = 0; i < surveyData.surveys[surveyIdx].pages.length; ++i)
+			for (let i = 0; i < this._surveyModel.surveys[surveyIdx].pages.length; ++i)
 			{
-				for (let j = 0; j < surveyData.surveys[surveyIdx].pages[i].elements.length; ++j)
+				for (let j = 0; j < this._surveyModel.surveys[surveyIdx].pages[i].elements.length; ++j)
 				{
-					if (typeof surveyData.inQuestionRandomization[surveyData.surveys[surveyIdx].pages[i].elements[j].name] !== "undefined")
+					if (typeof this._surveyModel.inQuestionRandomization[this._surveyModel.surveys[surveyIdx].pages[i].elements[j].name] !== "undefined")
 					{
 						if (typeof newSurveyModel === "undefined")
 						{
 							// Marking a deep copy of survey model input data, to avoid data loss if randomization returns a subset of choices.
 							// TODO: think of something more optimal.
-							newSurveyModel = JSON.parse(JSON.stringify(surveyData.surveys[surveyIdx]));
+							newSurveyModel = JSON.parse(JSON.stringify(this._surveyModel.surveys[surveyIdx]));
 						}
 						this._applyInQuestionRandomization(
 							newSurveyModel.pages[i].elements[j],
-							surveyData.inQuestionRandomization[newSurveyModel.pages[i].elements[j].name],
-							surveyData
+							this._surveyModel.inQuestionRandomization[newSurveyModel.pages[i].elements[j].name]
 						);
 					}
 				}
@@ -837,7 +859,7 @@ export class Survey extends VisualStim
 		if (typeof newSurveyModel === "undefined")
 		{
 			// No changes were made, just return original data.
-			newSurveyModel = surveyData.surveys[surveyIdx];
+			newSurveyModel = this._surveyModel.surveys[surveyIdx];
 		}
 		return newSurveyModel;
 	}
@@ -885,13 +907,11 @@ export class Survey extends VisualStim
 				{
 					surveyJSModel.setCompleted();
 					this._blockPromiseResolve(Survey.SURVEY_EVENT.SKIP_TO_END_OF_SURVEY);
-				}
-				else if (skipLogic.destination === "ENDOFBLOCK")
+				} else if (skipLogic.destination === "ENDOFBLOCK")
 				{
 					surveyJSModel.setCompleted();
 					this._blockPromiseResolve(Survey.SURVEY_EVENT.SKIP_TO_END_OF_BLOCK);
-				}
-				else
+				} else
 				{
 					// skipLogic.destination is a question within the current survey (qualtrics block).
 					const targetQuestion = surveyJSModel.getQuestionByName(skipLogic.destination);
@@ -952,8 +972,7 @@ export class Survey extends VisualStim
 				{
 					completionStatus = Survey.SURVEY_EVENT.SKIP_TO_END_OF_SURVEY;
 					surveyJSModel.setCompleted();
-				}
-				else if (skipLogic.destination === "ENDOFBLOCK")
+				} else if (skipLogic.destination === "ENDOFBLOCK")
 				{
 					completionStatus = Survey.SURVEY_EVENT.SKIP_TO_END_OF_BLOCK;
 				}
@@ -977,8 +996,7 @@ export class Survey extends VisualStim
 					!question.isEmpty())
 				{
 					return count + 1;
-				}
-				else
+				} else
 				{
 					return count;
 				}
@@ -1016,7 +1034,7 @@ export class Survey extends VisualStim
 		// - the converter adds <p></p> around all text, so we strip them:
 		if (sanitizedHtml.startsWith("<p>"))
 		{
-			sanitizedHtml = sanitizedHtml.substring(3, sanitizedHtml.length-4);
+			sanitizedHtml = sanitizedHtml.substring(3, sanitizedHtml.length - 4);
 		}
 
 		// TODO more?
@@ -1034,7 +1052,8 @@ export class Survey extends VisualStim
 	_runQuestionBlock(node, prevBlockResults)
 	{
 		this._lastPageSwitchHandledIdx = -1;
-		let processedSurveyJSModel = this._processSurveyJSModel(this._surveyModel, node.surveyIdx);
+
+		let processedSurveyJSModel = this._processSurveyJSModel(node.surveyIdx);
 
 		this._surveyJSModel = new window.Survey.Model(processedSurveyJSModel);
 
@@ -1062,8 +1081,7 @@ export class Survey extends VisualStim
 		// turn the results from the previous blocks into variables for this block:
 		for (const name in prevBlockResults)
 		{
-			// TODO it appears that if we turn results from this block into variables for this block, the result disappear
-			//  from _surveyJSModel.data: why is that?!?
+			// TODO it appears that if we turn results from this block into variables for this block, the result disappear from _surveyJSModel.data: why is that?!?
 			// make sure that name is not a question:
 			let nameIsQuestion = false;
 			for (let question of this._surveyJSModel.getAllQuestions())
@@ -1087,19 +1105,21 @@ export class Survey extends VisualStim
 
 			this._registerCustomComponentCallbacks(this._surveyJSModel);
 			this._surveyJSModel.onValueChanged.add(this._onQuestionValueChanged.bind(this));
-			this._surveyJSModel.onCurrentPageChanging.add( (surveyJSModel, options) => this._onCurrentPageChanging(node, surveyJSModel, options) );
-			this._surveyJSModel.onComplete.add( (surveyJSModel, options) => this._onSurveyJSComplete(node, surveyJSModel, options) );
+			this._surveyJSModel.onCurrentPageChanging.add((surveyJSModel, options) => this._onCurrentPageChanging(node, surveyJSModel, options));
+			this._surveyJSModel.onComplete.add((surveyJSModel, options) => this._onSurveyJSComplete(node, surveyJSModel, options));
 			this._surveyJSModel.onTextMarkdown.add(this._onTextMarkdown.bind(this));
 			this._surveyJSModel.onAfterRenderQuestion.add(this._handleAfterQuestionRender.bind(this));
 
 			// add a [Previous] button at the start of the block, if it is not the first block:
 			this._surveyJSModel.addNavigationItem({
 				id: "survey_block_previous", title: "Previous", visibleIndex: 0,
-				visible: new window.Survey.ComputedUpdater(() => {
+				visible: new window.Survey.ComputedUpdater(() =>
+				{
 					// only the first page of the survey, and not for the first block:
 					return this._surveyJSModel.currentPageNo === 0 && !node.isFirstBlock;
 				}),
-				action: () => {
+				action: () =>
+				{
 					// make sure that _onSurveyJSComplete is not called:
 					this._surveyJSModel.onComplete.clear();
 
@@ -1124,7 +1144,7 @@ export class Survey extends VisualStim
 
 		// if the survey flow consists of several nodes and this one is not the last one
 		// then replace COMPLETE by NEXT:
-		if (node.surveyIdx < this._surveyModel.surveys.length - 1)
+		if (!node.isLastBlock)
 		{
 			jquerySurvey.completeText = (this._surveyJSModel.pageNextText || Survey.CAPTIONS.NEXT);
 		}
@@ -1138,7 +1158,8 @@ export class Survey extends VisualStim
 		this._surveyJSModel.startTimer();
 
 		// prepare a promise, which will be resolved upon completion of the SurveyJS survey:
-		this._blockPromise = new Promise((res, rej) => {
+		this._blockPromise = new Promise((res, rej) =>
+		{
 			this._blockPromiseResolve = res;
 			this._blockPromiseReject = rej;
 		});
@@ -1147,6 +1168,7 @@ export class Survey extends VisualStim
 	}
 
 	/**
+	 * Run the survey flow, recursively.
 	 *
 	 * @param node
 	 * @param prevBlockResults
@@ -1158,7 +1180,7 @@ export class Survey extends VisualStim
 		let surveyEvent = Survey.SURVEY_EVENT.NEXT_NODE;
 		// let nodeExitCode = Survey.NODE_EXIT_CODES.NORMAL;
 
-		// CONDITIONAL: run the flow on one of thw two conditional branches
+		// CONDITIONAL: run the flow on one of the two conditional branches
 		if (node.type === Survey.NODE_TYPE.CONDITIONAL)
 		{
 			const dataset = Object.assign({}, this._overallSurveyResults, this._variables);
@@ -1166,8 +1188,7 @@ export class Survey extends VisualStim
 			if (this._expressionsRunner.run(dataset) && node.nodes[0] !== undefined)
 			{
 				surveyEvent = await this._runSurveyFlow(node.nodes[0], prevBlockResults);
-			}
-			else if (node.nodes[1] !== undefined)
+			} else if (node.nodes[1] !== undefined)
 			{
 				surveyEvent = await this._runSurveyFlow(node.nodes[1], prevBlockResults);
 			}
@@ -1197,17 +1218,14 @@ export class Survey extends VisualStim
 					if (this._expressionsRunner.expressionExecutor.canRun())
 					{
 						this._variables[surveyBlockData[j].key] = this._expressionsRunner.run(this._variables);
-					}
-					else
+					} else
 					{
 						this._variables[surveyBlockData[j].key] = surveyBlockData[j].value;
 					}
 				}
 			}
 			// console.log("embedded data variables accumulation took", performance.now() - t);
-		}
-
-		else if (node.type === Survey.NODE_TYPE.ENDSURVEY)
+		} else if (node.type === Survey.NODE_TYPE.END_SURVEY)
 		{
 			if (this._surveyJSModel)
 			{
@@ -1235,9 +1253,9 @@ export class Survey extends VisualStim
 		if (surveyEvent === Survey.SURVEY_EVENT.NEXT_NODE &&
 			node.type !== Survey.NODE_TYPE.CONDITIONAL &&
 			node.nodes instanceof Array)
-		// if (nodeExitCode === Survey.NODE_EXIT_CODES.NORMAL &&
-		// 		node.type !== Survey.NODE_TYPE.CONDITIONAL &&
-		// 		node.nodes instanceof Array)
+			// if (nodeExitCode === Survey.NODE_EXIT_CODES.NORMAL &&
+			// 		node.type !== Survey.NODE_TYPE.CONDITIONAL &&
+			// 		node.nodes instanceof Array)
 		{
 			let childIndex = 0;
 			while (childIndex < node.nodes.length)
@@ -1253,8 +1271,7 @@ export class Survey extends VisualStim
 				if (surveyEvent === Survey.SURVEY_EVENT.NEXT_NODE)
 				{
 					++childIndex;
-				}
-				else if (surveyEvent === Survey.SURVEY_EVENT.PREV_NODE && childIndex > 0)
+				} else if (surveyEvent === Survey.SURVEY_EVENT.PREV_NODE && childIndex > 0)
 				{
 					--childIndex;
 				}
@@ -1276,7 +1293,7 @@ export class Survey extends VisualStim
 		// return nodeExitCode;
 	}
 
-	_resetState ()
+	_resetState()
 	{
 		this._lastPageSwitchHandledIdx = -1;
 	}
@@ -1291,14 +1308,13 @@ export class Survey extends VisualStim
 				// for question being removed from nested locations, such as dynamic panel.
 				// However, surveyJS will set .signaturePad property to null once the question is removed.
 				// Utilising this knowledge to sync our lists.
-				if (this._signaturePads[ i ].question.signaturePad)
+				if (this._signaturePads[i].question.signaturePad)
 				{
-					this._signaturePads[ i ].question.signatureWidth = Math.min(
+					this._signaturePads[i].question.signatureWidth = Math.min(
 						this._signaturePads[i].question.maxSignatureWidth,
-						this._signaturePads[ i ].htmlElement.getBoundingClientRect().width
+						this._signaturePads[i].htmlElement.getBoundingClientRect().width
 					);
-				}
-				else
+				} else
 				{
 					// Signature pad was removed. Syncing list.
 					this._signaturePads.splice(i, 1);
@@ -1312,7 +1328,7 @@ export class Survey extends VisualStim
 		window.addEventListener("resize", (e) => this._handleWindowResize(e));
 	}
 
-	_handleAfterQuestionRender (sender, options)
+	_handleAfterQuestionRender(sender, options)
 	{
 		if (options.question.getType() === "signaturepad")
 		{
@@ -1322,7 +1338,7 @@ export class Survey extends VisualStim
 	}
 
 	/**
-	 * Init the SurveyJS.io library and various extensions, setup the theme.
+	 * Init the SurveyJS.io library and various extensions, and set up the theme.
 	 *
 	 * @protected
 	 */
@@ -1340,7 +1356,7 @@ export class Survey extends VisualStim
 		this._addEventListeners();
 		this._expressionsRunner = new window.Survey.ExpressionRunner();
 
-		// setup the survey theme:
+		// set up the survey theme:
 		window.Survey.Serializer.getProperty("expression", "minWidth").defaultValue = "100px";
 		window.Survey.settings.minWidth = "100px";
 		window.Survey.StylesManager.applyTheme("defaultV2");
@@ -1352,10 +1368,11 @@ export class Survey extends VisualStim
 
 	/**
 	 * Augment the model question names and variables with block names.
+	 * Also mark the first and last question blocks, and set survey.showTitle accordingly.
 	 *
 	 * @protected
 	 */
-	_augmentQuestionNames()
+	_processQuestionBlocks()
 	{
 		if (!("surveys" in this._surveyModel))
 		{
@@ -1363,6 +1380,7 @@ export class Survey extends VisualStim
 		}
 
 		let isFirstBlock = true;
+		let lastBlock = null;
 
 		// augment all variables
 		// note: we do not update variables with a / in them, since they have already been
@@ -1384,11 +1402,20 @@ export class Survey extends VisualStim
 				{
 					isFirstBlock = false;
 				}
+				node.isLastBlock = false;
+				lastBlock = node;
 
 				// get the associated survey:
 				if (("surveyIdx" in node) && (node.surveyIdx < this._surveyModel.surveys.length))
 				{
 					const survey = this._surveyModel.surveys[node.surveyIdx];
+
+					// show the title only on the first survey:
+					survey.showTitle = node.isFirstBlock;
+					if (survey.showTitle)
+					{
+						survey.title = this._surveyModel.surveyName;
+					}
 
 					// update all questions on all pages:
 					if ("pages" in survey)
@@ -1452,6 +1479,10 @@ export class Survey extends VisualStim
 		};
 
 		updateQuestionNames(this._surveyModel.surveyFlow);
+		if (lastBlock !== null)
+		{
+			lastBlock.isLastBlock = true;
+		}
 
 		console.log("augmented surveys: ", JSON.stringify(this._surveyModel.surveys));
 	}
