@@ -969,12 +969,15 @@ export class Form extends util.mix(VisualStim).with(ColorMixin)
 		this._size_px = util.to_px(this._size, this.units, this.win, true);
 
 		// update the stimuli clip mask
-		// note: the clip mask is in screen coordinates
+		// Transform the top-left corner from stimulus coordinates to screen coordinates.
+		const maskOrigin = this._win._stimsContainer.toGlobal(
+			new PIXI.Point(this._leftEdge_px, this._topEdge_px),
+		);
 		this._stimuliClipMask.clear();
 		this._stimuliClipMask.beginFill(0xFFFFFF);
 		this._stimuliClipMask.drawRect(
-			this._win._stimsContainer.position.x + this._leftEdge_px + 2,
-			this._win._stimsContainer.position.y + this._bottomEdge_px + 2,
+			maskOrigin.x + 2,
+			maskOrigin.y + 2,
 			this._size_px[0] - 4,
 			this._size_px[1] - 6,
 		);
