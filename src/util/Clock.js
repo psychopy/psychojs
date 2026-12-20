@@ -79,23 +79,19 @@ export class MonotonicClock
 	}
 
 	/**
-	 * Get the clock's current time in the default format filtering out file name unsafe characters.
+	 * Get the current local time in a format safe for file names.
 	 *
 	 * <p>Note: This is mostly used as an appendix to the name of the keys save to the server.</p>
 	 *
-	 * @return {string} A string representing the current time formatted as YYYY-MM-DD_HH[h]mm.ss.sss
+	 * @return {string} A string representing the current time formatted as YYYY-MM-DD_HHhmm.ss.sss
 	 */
 	static getDateStr()
 	{
-		// yyyy-mm-dd, hh:mm:ss.sss
-		return MonotonicClock.getDate()
-			.replaceAll("/","-")
-			// yyyy-mm-dd_hh:mm:ss.sss
-			.replace(", ", "_")
-			// yyyy-mm-dd_hh[h]mm:ss.sss
-			.replace(":", "h")
-			// yyyy-mm-dd_hh[h]mm.ss.sss
-			.replace(":", ".");
+		const date = new Date();
+		const pad = (value, width = 2) => String(value).padStart(width, "0");
+		const day = `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+		const time = `${pad(date.getHours())}h${pad(date.getMinutes())}.${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+		return `${day}_${time}`;
 	}
 }
 
