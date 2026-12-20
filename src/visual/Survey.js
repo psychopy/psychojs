@@ -661,6 +661,7 @@ export class Survey extends VisualStim
 		// init the randomised survey, with a first page
 		// note: in the end, it will offer length(questions) / withinBlockRandomisation.questionsPerPage pages and each page will have withinBlockRandomisation.questionsPerPage elements
 		let randomisedSurvey = {
+			...survey,
 			pages: []
 		};
 		let currentPage = {elements: []};
@@ -826,7 +827,8 @@ export class Survey extends VisualStim
 		let newSurveyModel = undefined;
 
 		// Qualtrics's in-block randomization ignores the presence of page breaks within the block.
-		if (this._surveyModel.questionsOrderRandomization[surveyIdx] !== null)
+		const randomizationSettings = this._surveyModel.questionsOrderRandomization?.[surveyIdx];
+		if (typeof randomizationSettings !== "undefined" && randomizationSettings !== null)
 		{
 			newSurveyModel = this._randomizeSurveyQuestions(surveyIdx);
 		}
