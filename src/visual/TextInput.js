@@ -30,15 +30,6 @@ export class TextInput extends PIXI.Container
 			styles.input,
 		);
 
-		if (styles.box)
-		{
-			this._box_generator = typeof styles.box === "function" ? styles.box : new DefaultBoxGenerator(styles.box);
-		}
-		else
-		{
-			this._box_generator = null;
-		}
-
 		if (this._input_style.hasOwnProperty("multiline"))
 		{
 			this._multiline = !!this._input_style.multiline;
@@ -52,6 +43,7 @@ export class TextInput extends PIXI.Container
 		this._anchor = new PIXI.ObservablePoint(this._onAnchorUpdate, this, 0, 0);
 		this._box_cache = {};
 		this._previous = {};
+		this.setBoxStyle(styles.box);
 		this._dom_added = false;
 		this._dom_visible = true;
 		this._placeholder = "";
@@ -232,6 +224,17 @@ export class TextInput extends PIXI.Container
 	{
 		this.focus();
 		this._dom_input.select();
+	}
+
+	setBoxStyle(style)
+	{
+		this._box_generator = style && typeof style !== "function" ? new DefaultBoxGenerator(style) : style;
+		this._destroyBoxCache();
+		this._previous.inputBounds = undefined;
+		if (this._dom_input)
+		{
+			this._updateBox();
+		}
 	}
 
 	setInputStyle(key, value)
@@ -514,9 +517,9 @@ export class TextInput extends PIXI.Container
 	{
 		let input_bounds = this._getDOMInputBounds();
 		return (
-			!this._previous.input_bounds
-			|| input_bounds.width != this._previous.input_bounds.width
-			|| input_bounds.height != this._previous.input_bounds.height
+			!this._previous.inputBounds
+			|| input_bounds.width != this._previous.inputBounds.width
+			|| input_bounds.height != this._previous.inputBounds.height
 		);
 	}
 
@@ -741,7 +744,7 @@ export class TextInput extends PIXI.Container
 			);
 		});
 
-		this._previous.input_bounds = input_bounds;
+		this._previous.inputBounds = input_bounds;
 	}
 
 	_destroyBoxCache()

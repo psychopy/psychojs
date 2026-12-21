@@ -346,9 +346,7 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 	 */
 	setColor (color, log = false)
 	{
-		this._setAttribute('color', color, log);
-		this._needUpdate = true;
-		this._needPixiUpdate = true;
+		this._setAppearanceColor("color", color, log);
 	}
 
 	/**
@@ -359,9 +357,7 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 	 */
 	setFillColor (fillColor, log = false)
 	{
-		this._setAttribute('fillColor', fillColor, log);
-		this._needUpdate = true;
-		this._needPixiUpdate = true;
+		this._setAppearanceColor("fillColor", fillColor, log);
 	}
 
 	/**
@@ -372,9 +368,32 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 	 */
 	setBorderColor (borderColor, log = false)
 	{
-		this._setAttribute('borderColor', borderColor, log);
-		this._needUpdate = true;
-		this._needPixiUpdate = true;
+		this._setAppearanceColor("borderColor", borderColor, log);
+	}
+
+	_setAppearanceColor(attribute, value, log)
+	{
+		const wasUndefined = this[`_${attribute}`] === undefined;
+		const changed = this._setAttribute(attribute, value, log) || (wasUndefined && value !== undefined);
+		if (!this._pixi || this._needPixiUpdate || !changed)
+		{
+			return;
+		}
+
+		// Replacing the TextInput would move its DOM element and lose focus.
+		if (attribute === "color")
+		{
+			this._pixi.setInputStyle("color", this._getTextColor());
+		}
+		else
+		{
+			this._pixi.setBoxStyle(this._getBoxStyle());
+		}
+	}
+
+	_getTextColor()
+	{
+		return (this._color === null || this._color === undefined) ? "transparent" : new Color(this._color).hex;
 	}
 
 	/**
@@ -476,6 +495,28 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 		return height;
 	}
 
+	_getBoxStyle()
+	{
+		if (this._boxFn !== null)
+		{
+			return this._boxFn;
+		}
+
+		const hasFill = this._fillColor !== null && this._fillColor !== undefined;
+		const hasBorder = this._borderColor !== null && this._borderColor !== undefined;
+		// The box style uses PIXI.Graphics settings.
+		return {
+			fill: hasFill ? new Color(this._fillColor).int : 0,
+			alpha: hasFill ? 1 : 0,
+			rounded: 5,
+			stroke: {
+				color: hasBorder ? new Color(this._borderColor).int : 0,
+				width: Math.round(this._getLengthPix(this._borderWidth)),
+				alpha: hasBorder ? 1 : 0
+			}
+		};
+	}
+
 	/**
 	 * Get the TextInput options applied to the PIXI.TextInput.
 	 *
@@ -485,32 +526,11 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 	{
 		const letterHeight_px = Math.round(this._getLengthPix(this._letterHeight));
 		const padding_px = Math.round(this._getLengthPix(this._padding));
-		const borderWidth_px = Math.round(this._getLengthPix(this._borderWidth));
 		const width_px = Math.abs(Math.round(this._getLengthPix(this._size[0])));
 		const height_px = Math.abs(Math.round(this._getLengthPix(this._size[1])));
 		let alignmentStyles = TextBox._alignmentToFlexboxMap.get(this._alignment);
 		if (!alignmentStyles) {
 			alignmentStyles = ["center", "center"];
-		}
-
-		let box;
-		if (this._boxFn !== null)
-		{
-			box = this._boxFn;
-		}
-		else
-		{
-			// note: box style properties eventually become PIXI.Graphics settings, so same syntax applies
-			box = {
-				fill: new Color(this._fillColor).int,
-				alpha: this._fillColor === undefined || this._fillColor === null ? 0 : 1,
-				rounded: 5,
-				stroke: {
-					color: new Color(this._borderColor).int,
-					width: borderWidth_px,
-					alpha: this._borderColor === undefined || this._borderColor === null ? 0 : 1
-				}
-			};
 		}
 
 		// if the formattingSyntax is "md", then translate the text from MD to HTML:
@@ -533,7 +553,7 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 				alignItems: alignmentStyles[1],
 				fontFamily: this._font,
 				fontSize: `${letterHeight_px}px`,
-				color: this._color === undefined || this._color === null ? 'transparent' : new Color(this._color).hex,
+				color: this._getTextColor(),
 				fontWeight: (this._bold) ? "bold" : "normal",
 				fontStyle: (this._italic) ? "italic" : "normal",
 				direction: util.TEXT_DIRECTION[this._languageStyle],
@@ -550,7 +570,7 @@ export class TextBox extends util.mix(VisualStim).with(ColorMixin)
 				overflow: "hidden",
 				pointerEvents: "none"
 			},
-			box
+			box: this._getBoxStyle()
 		};
 	}
 
