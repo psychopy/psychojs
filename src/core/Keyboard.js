@@ -358,14 +358,7 @@ export class Keyboard extends PsychObject
 			// layout
 			// See https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code for a comment regarding
 			// event.code's lack of suitability
-			let code = EventManager._pygletMap[event.key];
-			// let code = event.code;
-
-			// take care of legacy Microsoft browsers (IE11 and pre-Chromium Edge):
-			if (typeof code === "undefined")
-			{
-				code = EventManager.keycode2w3c(event.keyCode);
-			}
+			const code = EventManager.keyEvent2w3c(event);
 
 			let pigletKey = EventManager.w3c2pyglet(code);
 
@@ -400,14 +393,7 @@ export class Keyboard extends PsychObject
 			self._previousKeydownKey = undefined;
 
 			// Note: see above for explanation regarding the use of event.key in lieu of event.code
-			let code = EventManager._pygletMap[event.key];
-			// let code = event.code;
-
-			// take care of legacy Microsoft Edge:
-			if (typeof code === "undefined")
-			{
-				code = EventManager.keycode2w3c(event.keyCode);
-			}
+			const code = EventManager.keyEvent2w3c(event);
 
 			let pigletKey = EventManager.w3c2pyglet(code);
 
