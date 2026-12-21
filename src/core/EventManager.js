@@ -9,6 +9,17 @@
 import { Clock, MonotonicClock } from "../util/Clock.js";
 import { PsychoJS } from "./PsychoJS.js";
 
+// These editing keys have the same name in KeyboardEvent.key and KeyboardEvent.code.
+const editingKeyMap = {
+	insert: "Insert",
+	home: "Home",
+	pageup: "PageUp",
+	pagedown: "PageDown",
+	delete: "Delete",
+	end: "End",
+};
+const editingKeyCodes = Object.values(editingKeyMap);
+
 /**
  * <p>This manager handles all participant interactions with the experiment, i.e. keyboard, mouse and touch events.</p>
  */
@@ -306,14 +317,7 @@ export class EventManager
 			// layout
 			// See https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code for a comment regarding
 			// event.code's lack of suitability
-			let code = EventManager._pygletMap[event.key];
-			// let code = event.code;
-
-			// take care of legacy Microsoft browsers (IE11 and pre-Chromium Edge):
-			if (typeof code === "undefined")
-			{
-				code = EventManager.keycode2w3c(event.keyCode);
-			}
+			const code = EventManager.keyEvent2w3c(event);
 
 			self._keyBuffer.push({
 				code,
@@ -326,6 +330,22 @@ export class EventManager
 
 			event.stopPropagation();
 		});
+	}
+
+	/**
+	 * Resolve a keyboard event to a W3C key code.
+	 *
+	 * @protected
+	 * @param {KeyboardEvent} event - the browser keyboard event
+	 * @returns {string | undefined} the corresponding W3C UI Event code
+	 */
+	static keyEvent2w3c(event)
+	{
+		if (editingKeyCodes.includes(event.key))
+		{
+			return event.key;
+		}
+		return EventManager._pygletMap[event.key] ?? EventManager.keycode2w3c(event.keyCode);
 	}
 
 	/**
@@ -467,10 +487,16 @@ EventManager._keycodeMap = {
 	17: "ControlLeft", // 17 is also Control Right, alas
 	18: "AltLeft", // 18 is also Alt Right, alas
 
+	33: "PageUp",
+	34: "PageDown",
+	35: "End",
+	36: "Home",
 	37: "ArrowLeft",
 	38: "ArrowUp",
 	39: "ArrowRight",
 	40: "ArrowDown",
+	45: "Insert",
+	46: "Delete",
 	27: "Escape",
 	32: "Space",
 };
@@ -554,6 +580,9 @@ EventManager._pygletMap = {
 	"left": "ArrowLeft",
 	"right": "ArrowRight",
 	"up": "ArrowUp",
+
+	// editing keys
+	...editingKeyMap,
 
 	// numeric pad
 	"num_0": "Numpad0",
